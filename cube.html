@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Draggable Rotating Cube</title>
+  <style>
+    body { margin: 0; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+  
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xffffff); // ✅ White background
+
+  
+  const camera = new THREE.PerspectiveCamera(
+    75, window.innerWidth / window.innerHeight, 0.1, 1000
+  );
+
+  
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setClearColor(0xffffff, 1); // ✅ White background for renderer
+  document.body.appendChild(renderer.domElement);
+
+  
+  const light = new THREE.PointLight(0xffffff, 1);
+  light.position.set(5,5,5);
+  scene.add(light);
+
+  
+  const loader = new THREE.TextureLoader();
+  const texture = loader.load('https://threejs.org/examples/textures/crate.gif');
+  const geometry = new THREE.BoxGeometry(2,2,2);
+  const material = new THREE.MeshPhongMaterial({ map: texture });
+  const cube = new THREE.Mesh(geometry, material);
+  scene.add(cube);
+
+  camera.position.z = 10;
+
+  
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  const planeNormal = new THREE.Vector3(0, 0, 1);
+  const plane = new THREE.Plane(planeNormal, 0);
+  const intersection = new THREE.Vector3();
+  let isDragging = false;
+  let offset = new THREE.Vector3();
+
+  
+  renderer.domElement.addEventListener('mousedown', (event) => {
+    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObject(cube);
+    if (intersects.length > 0) {
+      isDragging = true;
+      raycaster.ray.intersectPlane(plane, intersection);
+      offset.copy(intersection).sub(cube.position);
+    }
+  });
+
+  
+  renderer.domElement.addEventListener('mouseup', () => {
+    isDragging = false;
+  });
+
+  
+  renderer.domElement.addEventListener('mousemove', (event) => {
+    if (!isDragging) return;
+    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    raycaster.ray.intersectPlane(plane, intersection);
+    cube.position.copy(intersection).sub(offset);
+  });
+
+  
+  function animate() {
+    requestAnimationFrame(animate);
+    cube.rotation.x += 0.01;
+    cube.rotation.y += 0.01;
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  });
+</script>
+
+</body>
+</html>
